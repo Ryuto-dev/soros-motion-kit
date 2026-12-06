@@ -1,0 +1,32 @@
+// node tools/shots.mjs <outdir> [desktop|mobile]
+import { createServer } from 'node:http';
+import { spawn } from 'node:child_process';
+import { readFile, writeFile, mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { extname, join } from 'node:path';
+const dist = new URL('../dist', import.meta.url).pathname, out = process.argv[2], mode = process.argv[3] || 'desktop';
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const errors = [];
+const server = createServer(async (q, r) => { const p = decodeURIComponent(q.url.split('?')[0]); try { const b = await readFile(join(dist, p === '/' ? 'index.html' : p)); r.writeHead(200, { 'content-type': types[extname(p) || '.html'] }); r.end(b); } catch { errors.push('404 ' + p); r.writeHead(404); r.end(); } });
+await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+const base = `http://127.0.0.1:${server.address().port}/`;
+const dir = await mkdtemp(join(tmpdir(), 'kit-'));
+const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`, '--no-first-run', '--use-angle=metal', '--hide-scrollbars', 'about:blank']);
+const port = await new Promise((ok) => chrome.stderr.on('data', (d) => { const m = String(d).match(/127\.0\.0\.1:(\d+)\//); if (m) ok(m[1]); }));
+const target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === 'page');
+const ws = new WebSocket(target.webSocketDebuggerUrl); await new Promise((ok) => (ws.onopen = ok));
+let id = 0; const wait = new Map();
+const send = (method, params = {}) => new Promise((ok) => { wait.set(++id, ok); ws.send(JSON.stringify({ id, method, params })); });
+ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id) wait.get(m.id)?.(m.result); else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description?.slice(0, 400)); else if (m.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(m.params.type)) errors.push(m.params.args.map((a) => a.value || a.description).join(' ').slice(0, 250)); };
+await send('Runtime.enable'); await send('Page.enable');
+const mobile = mode === 'mobile';
+await send('Emulation.setDeviceMetricsOverride', { width: mobile ? 390 : 1440, height: mobile ? 844 : 860, deviceScaleFactor: 1, mobile });
+const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const js = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }))?.result?.value;
+const shot = async (n) => { const r = await send('Page.captureScreenshot', { format: 'jpeg', quality: 70 }); await writeFile(`${out}/${mode}-${n}.jpg`, Buffer.from(r.data, 'base64')); };
+await send('Page.navigate', { url: base }); await sleep(2500);
+const cfgs=[['s1',{dots:0,morph:0,rift:0},0],['s2',{dots:0.35,morph:0,rift:0},0],['s2b',{dots:1,morph:0,rift:0},0],['s3',{dots:1,morph:0,rift:0},0],['s3b',{dots:1,morph:1,rift:0},0],['s3c',{dots:1,morph:2,rift:0},0],['s4',{dots:1,morph:3,rift:0.35},0],['s4b',{dots:1,morph:3,rift:0.7},0]];
+let n=1;
+for (const [name,f] of cfgs){ const sec=name.slice(0,2); await js('window.__fixed='+JSON.stringify(f)+';document.getElementById("'+sec+'").scrollIntoView()'); await sleep(900); await js('document.getElementById("s1").querySelector(".dock").dispatchEvent(new PointerEvent("pointermove",{clientX:100,clientY:300}))'); await shot(String(n++).padStart(2,'0')+'-'+name);}
+console.log(JSON.stringify({errors:[...new Set(errors)]}));
+chrome.kill(); server.close(); process.exit(0);

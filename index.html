@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Soros kit: glass dock, dot reveal, particle morph, rift</title>
+<style>
+body{margin:0;background:#070b16;color:#f3ebdd;font:16px/1.5 "Avenir Next",system-ui,sans-serif}
+section{min-height:100vh;display:grid;place-items:center;position:relative;padding:60px 24px;box-sizing:border-box}
+h2{font:400 clamp(28px,4vw,52px) Didot,"Bodoni 72",Georgia,serif;margin:0 0 6px}small{color:#a9a79f;letter-spacing:.2em;text-transform:uppercase;font-size:12px}
+.row{display:flex;gap:60px;align-items:center;flex-wrap:wrap;justify-content:center}
+.stage{width:min(760px,90vw);height:420px;position:relative;background:radial-gradient(500px 300px at 50% 40%,#1c2a4d,#070b16)}
+.scene{background:linear-gradient(135deg,#3a2a14,#0b1730);width:100%;height:100%;display:grid;place-items:center;font:italic 48px Didot,Georgia,serif}
+.scene.b{background:linear-gradient(135deg,#0b1730,#c9a66b 130%);color:#1b1306}
+.cap{position:absolute;left:24px;top:24px}
+</style><link rel="stylesheet" href="./src/kit.css"></head><body>
+<section id="s1"><div class="cap"><small>01</small><h2>Glass dock</h2></div><div class="row"><div id="dock"></div><div id="dock2" style="padding-top:40px"></div></div></section>
+<section id="s2"><div class="cap"><small>02</small><h2>Dot-matrix reveal</h2></div><div class="stage"><canvas id="dots" class="dot-reveal"></canvas></div></section>
+<section id="s3"><div class="cap"><small>03</small><h2>Particle morph</h2></div><div class="stage" id="morph"></div></section>
+<section id="s4"><div class="cap"><small>04</small><h2>Rift transition</h2></div><div class="stage rift" id="rift"><div class="a scene">Before</div><div class="b scene b">After</div></div></section>
+<script type="module" src="./src/demo.js"></script></body></html>

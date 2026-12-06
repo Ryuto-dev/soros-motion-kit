@@ -1,0 +1,53 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Soros film kit</title>
+<style>
+:root{--bg:#f2ebdf;--ink:#16130e;--a:#1f6fb2;--b:#e0388e;--c:#1f9d55;--card:#fff}
+*{box-sizing:border-box;margin:0}html,body{width:1080px;height:1920px;overflow:hidden;background:var(--bg);font-family:"Avenir Next","Helvetica Neue",Arial,sans-serif;color:var(--ink)}
+#root{position:relative;width:1080px;height:1920px}
+.brand{position:absolute;left:60px;top:70px;font:800 34px Impact,"Arial Narrow Bold",sans-serif;letter-spacing:.06em}
+.tabs{position:absolute;left:60px;right:60px;top:140px;display:flex;gap:14px}
+.tabs i{flex:1;height:8px;border-radius:4px;background:rgba(0,0,0,.12);overflow:hidden;display:block}.tabs i b{display:block;height:100%;width:0;background:var(--ink)}
+.tabname{position:absolute;right:60px;top:78px;font:700 26px ui-monospace,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;opacity:.65}
+.scene{position:absolute;inset:0;opacity:0}
+.num{position:absolute;left:60px;top:250px;font:800 150px Impact,"Arial Narrow Bold",sans-serif;line-height:1;opacity:.9}
+.title{position:absolute;left:60px;right:60px;top:430px;font:800 96px/1.02 Impact,"Arial Narrow Bold",sans-serif;text-transform:uppercase;letter-spacing:.01em}
+.card{position:absolute;left:60px;right:60px;top:700px;height:560px;background:var(--card);border-radius:36px;box-shadow:0 30px 80px rgba(0,0,0,.14);padding:44px;font-size:38px}
+.row{display:flex;align-items:center;justify-content:space-between;padding:22px 0;border-bottom:2px solid rgba(0,0,0,.07);font-weight:600}
+.chip{display:inline-block;padding:6px 20px;border-radius:14px;font-weight:700;color:#fff;background:var(--a)}
+.chip.p{background:var(--b)}.chip.g{background:var(--c)}
+.cap{position:absolute;left:60px;right:60px;top:1420px;text-align:center;font:800 78px/1.1 "Avenir Next",Arial,sans-serif}
+.cap .chip{font-size:78px;padding:0 24px;border-radius:18px}
+.hook{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.hook b{display:block;font:800 330px/1 Impact,"Arial Narrow Bold",sans-serif}.hook span{display:block;font:800 80px/1.1 Impact,sans-serif;text-transform:uppercase}
+.foot{position:absolute;left:0;right:0;bottom:70px;text-align:center;font:600 28px ui-monospace,Menlo,monospace;letter-spacing:.16em;opacity:.55}
+</style></head><body><div id="root"></div>
+<script src="./config.js"></script>
+<script>
+// Deterministic renderer: window.render(t) draws the film at second t. Scenes: hook, steps[], cta. Every figure and word comes from config.js.
+const C = window.FILM, root = document.getElementById('root');
+const ease = (x) => x < 0 ? 0 : x > 1 ? 1 : 1 - Math.pow(1 - x, 3), clamp = (x) => Math.max(0, Math.min(1, x));
+const SCENES = [{ type: 'hook', d: C.hook.d || 3.2 }, ...C.steps.map((s, i) => ({ type: 'step', i, d: s.d || 4.6 })), { type: 'cta', d: C.cta.d || 3.4 }];
+let acc = 0; SCENES.forEach((s) => { s.t0 = acc; acc += s.d; }); window.DURATION = acc;
+const stages = C.stages;
+root.innerHTML = `<div class="brand">${C.brand}</div><div class="tabname" id="tn"></div><div class="tabs">${stages.map(() => '<i><b></b></i>').join('')}</div>` +
+  SCENES.map((s, k) => {
+    if (s.type === 'hook') return `<div class="scene" id="sc${k}"><div class="hook"><div><span style="margin-bottom:20px">${C.hook.pre}</span><b style="color:${C.hook.color || 'var(--b)'}">${C.hook.figure}</b><span>${C.hook.post}</span></div></div></div>`;
+    if (s.type === 'cta') return `<div class="scene" id="sc${k}"><div class="hook"><div><span>${C.cta.line}</span><span style="margin-top:36px"><span class="chip g" style="font-size:64px;padding:8px 30px">${C.cta.chip}</span></span></div></div></div>`;
+    const st = C.steps[s.i];
+    return `<div class="scene" id="sc${k}"><div class="num">${String(s.i + 1).padStart(2, '0')}</div><div class="title">${st.title}</div><div class="card">${st.rows.map(([a, b, tone]) => `<div class="row"><span>${a}</span><span class="chip ${tone || ''}">${b}</span></div>`).join('')}</div><div class="cap">${st.cap}</div></div>`;
+  }).join('') + `<div class="foot">${C.footer}</div>`;
+const tabsB = [...root.querySelectorAll('.tabs b')], tn = document.getElementById('tn');
+window.render = (t) => {
+  SCENES.forEach((s, k) => {
+    const el = document.getElementById('sc' + k), l = t - s.t0, inn = ease(l / 0.45), out = 1 - ease((l - (s.d - 0.35)) / 0.35);
+    el.style.opacity = l < 0 || l > s.d ? 0 : Math.min(inn, out);
+    el.style.transform = `translateY(${(1 - inn) * 40}px)`;
+    if (s.type === 'step') { const rows = el.querySelectorAll('.row'), card = el.querySelector('.card'); card.style.transform = `translateY(${(1 - ease((l - 0.2) / 0.6)) * 80}px)`; rows.forEach((r, j) => { const e = ease((l - 0.6 - j * 0.35) / 0.4); r.style.opacity = e; r.style.transform = `translateX(${(1 - e) * 40}px)`; }); el.querySelector('.cap').style.opacity = ease((l - 1.2) / 0.5); }
+    if (s.type === 'hook') el.querySelector('b').style.transform = `scale(${0.8 + 0.2 * ease(l / 0.7)})`;
+  });
+  const stepIdx = SCENES.filter((s) => s.type === 'step'); const cur = stepIdx.filter((s) => t >= s.t0).length - 1;
+  const stage = cur < 0 ? 0 : C.steps[Math.min(cur, C.steps.length - 1)].stage;
+  tabsB.forEach((b, j) => { const done = j < stage ? 1 : j === stage ? clamp((cur < 0 ? 0 : (C.steps.slice(0, cur + 1).filter((s) => s.stage === j).length / C.steps.filter((s) => s.stage === j).length))) : 0; b.style.width = done * 100 + '%'; });
+  tn.textContent = t < SCENES[1].t0 ? '' : stages[stage];
+};
+window.render(0);
+</script></body></html>
