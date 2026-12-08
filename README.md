@@ -1,6 +1,8 @@
 # soros-motion-kit
 Live demo: https://k86cfc6ts5-byte.github.io/soros-motion-kit/
 
+English | [日本語](README.ja.md)
+
 Small, dependency-light motion pieces (smoked-glass micro-interactions, dot-matrix reveal, particle morph, rift transition, problem-first explainer films). All code here is our own; no third-party code or assets were copied.
 
 Web pieces (vanilla JS, `src/`, colours via CSS variables `--kit-accent --kit-ink`):
